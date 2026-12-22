@@ -42,3 +42,31 @@ TEST(extract_request, list_of_short_strings)
         EXPECT_STREQ(field.res.str[i], values[i].c_str()) << "index " << i;
     }
 }
+
+TEST(extract_request, list_of_c_strings)
+{
+    falcosecurity::_internal::ss_plugin_extract_field field{};
+    field.ftype = static_cast<uint32_t>(
+            falcosecurity::field_value_type::FTYPE_STRING);
+    field.flist = 1;
+
+    const std::vector<const char*> values = {
+            "app:web", "", "a string too long to be stored inline"};
+    falcosecurity::extract_request req(&field);
+
+    req.set_value(values.begin(), values.end());
+    ASSERT_EQ(field.res_len, values.size());
+    for(size_t i = 0; i < values.size(); i++)
+    {
+        EXPECT_NE(field.res.str[i], values[i]) << "index " << i;
+        EXPECT_STREQ(field.res.str[i], values[i]) << "index " << i;
+    }
+
+    // Without copy, the original pointers are exported.
+    req.set_value(values.begin(), values.end(), false);
+    ASSERT_EQ(field.res_len, values.size());
+    for(size_t i = 0; i < values.size(); i++)
+    {
+        EXPECT_EQ(field.res.str[i], values[i]) << "index " << i;
+    }
+}
