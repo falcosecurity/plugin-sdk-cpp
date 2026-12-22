@@ -225,10 +225,21 @@ class extract_request
     FALCOSECURITY_INLINE
     void set_value(const char* v, size_t pos, bool copy)
     {
+        const auto* prev = m_result_strings.data();
         resize_result(pos);
         auto r = reinterpret_cast<const char**>(m_result.data());
         if(copy)
         {
+            // Growing the vector moves the stored strings, and the short ones
+            // keep their characters inside the string object: refresh the
+            // pointers already set.
+            if(m_result_strings.data() != prev)
+            {
+                for(size_t i = 0; i < pos; i++)
+                {
+                    r[i] = m_result_strings[i].c_str();
+                }
+            }
             m_result_strings[pos].assign(v);
             r[pos] = m_result_strings[pos].c_str();
         }
