@@ -225,16 +225,37 @@ class extract_request
     FALCOSECURITY_INLINE
     void set_value(const char* v, size_t pos, bool copy)
     {
+        set_string(v, v, pos, copy);
+    }
+
+    // `v` is either a `const char*` or a `std::string`, and `str` points to its
+    // characters. Copying from `v` avoids computing again the length of a
+    // `std::string`.
+    template<typename T>
+    FALCOSECURITY_INLINE void set_string(const T& v, const char* str,
+                                         size_t pos, bool copy)
+    {
+        const auto* prev = m_result_strings.data();
         resize_result(pos);
         auto r = reinterpret_cast<const char**>(m_result.data());
         if(copy)
         {
+            // Growing the vector moves the stored strings, and the short ones
+            // keep their characters inside the string object: refresh the
+            // pointers already set.
+            if(m_result_strings.data() != prev)
+            {
+                for(size_t i = 0; i < pos; i++)
+                {
+                    r[i] = m_result_strings[i].c_str();
+                }
+            }
             m_result_strings[pos].assign(v);
             r[pos] = m_result_strings[pos].c_str();
         }
         else
         {
-            r[pos] = v;
+            r[pos] = str;
         }
         m_req->res.str = &r[0];
         m_req->res_len = pos + 1;
@@ -268,7 +289,7 @@ class extract_request
     FALCOSECURITY_INLINE
     void set_value(const std::string& v, size_t pos, bool copy)
     {
-        set_value(v.c_str(), pos, copy);
+        set_string(v, v.c_str(), pos, copy);
     }
 };
 
