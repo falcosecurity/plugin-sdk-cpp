@@ -44,6 +44,14 @@ target_link_libraries(table_test PRIVATE
     GTest::gtest_main
 )
 
+# Extract request test
+add_executable(extract_request_test extract_request_test.cpp)
+target_link_libraries(extract_request_test PRIVATE
+    plugin-sdk-cpp
+    GTest::gtest_main
+)
+
 # Discover tests
 gtest_discover_tests(codec_test)
 gtest_discover_tests(table_test)
+gtest_discover_tests(extract_request_test)
